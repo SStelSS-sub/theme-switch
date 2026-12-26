@@ -6,27 +6,25 @@
   <title>Выключатель темы</title>
   <style>
     :root {
-      --bg-color: #e8f1fb;
-      --bg-gradient: radial-gradient(circle at 82% 18%, rgba(255, 224, 130, 0.45), transparent 42%), #f4f7fc;
+      --bg-color: #eef5ff;
       --text-color: #1e1e24;
       --muted-color: #5b6472;
       --switch-bg: #cbd5e1;
       --switch-knob: #ffffff;
-      --glow: rgba(255, 204, 0, 0.28);
-      --border-color: rgba(0, 0, 0, 0.12);
-      --snow-color: rgba(100, 149, 237, 0.55);
+      --glow: rgba(255, 204, 0, 0.35);
+      --border-color: rgba(0, 0, 0, 0.14);
+      --snow-color: rgba(70, 130, 220, 0.55);
     }
 
     body.dark {
-      --bg-color: #0b0e1a;
-      --bg-gradient: radial-gradient(circle at 50% 0%, #161d3a 0%, #0b0e1a 65%);
+      --bg-color: #090d1a;
       --text-color: #f4f4f9;
       --muted-color: #9ca3af;
       --switch-bg: #3b82f6;
       --switch-knob: #121216;
-      --glow: rgba(59, 130, 246, 0.35);
-      --border-color: rgba(255, 255, 255, 0.16);
-      --snow-color: rgba(255, 255, 255, 0.78);
+      --glow: rgba(59, 130, 246, 0.4);
+      --border-color: rgba(255, 255, 255, 0.18);
+      --snow-color: rgba(255, 255, 255, 0.8);
     }
 
     * {
@@ -42,86 +40,68 @@
       align-items: center;
       justify-content: center;
       background-color: var(--bg-color);
-      background-image: var(--bg-gradient);
       color: var(--text-color);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      transition: background-color 0.5s ease, color 0.4s ease;
+      transition: background-color 0.4s ease, color 0.4s ease;
       overflow: hidden;
+      position: relative;
     }
 
-    /* Слои неба: звёзды и снег */
-    #starsCanvas,
+    /* Солнце для светлой темы */
+    .sun-icon {
+      position: fixed;
+      top: 32px;
+      right: 40px;
+      font-size: 92px;
+      line-height: 1;
+      filter: drop-shadow(0 0 28px rgba(255, 193, 7, 0.85));
+      pointer-events: none;
+      z-index: 0;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    body.dark .sun-icon {
+      opacity: 0;
+      transform: scale(0.5) rotate(-30deg);
+    }
+
+    /* Звёздочки для тёмной темы */
+    .stars-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    body.dark .stars-layer {
+      opacity: 1;
+    }
+
+    .star {
+      position: absolute;
+      color: #fff3b0;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.9);
+      animation: starBlink 2.2s ease-in-out infinite;
+    }
+
+    @keyframes starBlink {
+      0%, 100% { opacity: 0.35; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+
     #snowCanvas {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
       pointer-events: none;
-      transition: opacity 0.6s ease;
-    }
-
-    #starsCanvas {
-      z-index: 0;
-      opacity: 0;
-    }
-
-    body.dark #starsCanvas {
-      opacity: 1;
-    }
-
-    #snowCanvas {
       z-index: 1;
     }
 
     #snowCanvas.hidden {
       opacity: 0;
-    }
-
-    /* Солнышко для светлой темы */
-    .sun {
-      position: fixed;
-      top: 48px;
-      right: 64px;
-      width: 92px;
-      height: 92px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #fff7cc 0%, #ffd54f 45%, #ffb300 100%);
-      box-shadow:
-        0 0 40px rgba(255, 193, 7, 0.65),
-        0 0 90px rgba(255, 193, 7, 0.35);
-      pointer-events: none;
-      z-index: 0;
-      opacity: 1;
-      transform: translateY(0) scale(1);
-      transition: opacity 0.6s ease, transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
-      animation: sunPulse 4s ease-in-out infinite;
-    }
-
-    body.dark .sun {
-      opacity: 0;
-      transform: translateY(-40px) scale(0.6);
-    }
-
-    @keyframes sunPulse {
-      0%, 100% {
-        box-shadow:
-          0 0 40px rgba(255, 193, 7, 0.65),
-          0 0 90px rgba(255, 193, 7, 0.35);
-      }
-      50% {
-        box-shadow:
-          0 0 56px rgba(255, 193, 7, 0.8),
-          0 0 120px rgba(255, 193, 7, 0.45);
-      }
-    }
-
-    @media (max-width: 600px) {
-      .sun {
-        top: 24px;
-        right: 24px;
-        width: 68px;
-        height: 68px;
-      }
     }
 
     .container {
@@ -162,7 +142,6 @@
       user-select: none;
     }
 
-    /* Сам выключатель */
     .switch {
       position: relative;
       display: inline-block;
@@ -207,7 +186,6 @@
       transform: translateX(56px);
     }
 
-    /* Счётчик и кнопки */
     .stats {
       display: flex;
       flex-direction: column;
@@ -257,8 +235,8 @@
 </head>
 <body>
 
-  <div class="sun" aria-hidden="true"></div>
-  <canvas id="starsCanvas" aria-hidden="true"></canvas>
+  <div class="sun-icon" aria-hidden="true">☀️</div>
+  <div class="stars-layer" id="starsLayer" aria-hidden="true"></div>
   <canvas id="snowCanvas" aria-hidden="true"></canvas>
 
   <div class="container">
@@ -291,18 +269,31 @@
     const snowToggleBtn = document.getElementById('snowToggleBtn');
     const clockEl = document.getElementById('clock');
     const dateZoneEl = document.getElementById('dateZone');
+    const starsLayer = document.getElementById('starsLayer');
 
-    // --- Адаптивное время под страну/локаль и часовой пояс посетителя ---
+    // Генерируем заметные звёздочки для тёмной темы
+    const glyphs = ['✦', '★', '✧', '✨'];
+    for (let i = 0; i < 45; i++) {
+      const star = document.createElement('span');
+      star.className = 'star';
+      star.textContent = glyphs[i % glyphs.length];
+      star.style.left = `${Math.random() * 100}%`;
+      star.style.top = `${Math.random() * 100}%`;
+      star.style.fontSize = `${12 + Math.random() * 18}px`;
+      star.style.animationDelay = `${(Math.random() * 2.5).toFixed(2)}s`;
+      star.style.animationDuration = `${(1.6 + Math.random() * 2.2).toFixed(2)}s`;
+      starsLayer.appendChild(star);
+    }
+
+    // Время под регион посетителя
     const userLocale = navigator.language || 'ru-RU';
     const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-
     const timeFormatter = new Intl.DateTimeFormat(userLocale, {
       timeZone: userTimeZone,
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit'
     });
-
     const dateFormatter = new Intl.DateTimeFormat(userLocale, {
       timeZone: userTimeZone,
       weekday: 'long',
@@ -315,49 +306,38 @@
       clockEl.textContent = timeFormatter.format(now);
       dateZoneEl.textContent = `${dateFormatter.format(now)} · ${userTimeZone}`;
     }
-
     updateClock();
     setInterval(updateClock, 1000);
 
-    // --- Звук щелчка через Web Audio API (без внешних файлов) ---
+    // Звук щелчка
     let audioCtx = null;
-
     function playClickSound(isDark) {
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
-
+      if (audioCtx.state === 'suspended') audioCtx.resume();
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
-
       osc.type = 'triangle';
-      const startFreq = isDark ? 360 : 520;
-      osc.frequency.setValueAtTime(startFreq, now);
+      osc.frequency.setValueAtTime(isDark ? 360 : 520, now);
       osc.frequency.exponentialRampToValueAtTime(90, now + 0.045);
-
       gain.gain.setValueAtTime(0.28, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
-
       osc.connect(gain);
       gain.connect(audioCtx.destination);
-
       osc.start(now);
       osc.stop(now + 0.06);
     }
 
-    // --- Загрузка сохранённой темы и счётчика ---
+    // Тема и счётчик
     function applyTheme(isDark) {
       document.body.classList.toggle('dark', isDark);
       toggle.checked = isDark;
       statusText.textContent = isDark ? 'Тёмная тема' : 'Светлая тема';
     }
 
-    const savedTheme = localStorage.getItem('theme');
-    applyTheme(savedTheme === 'dark');
+    applyTheme(localStorage.getItem('theme') === 'dark');
 
     let clicks = parseInt(localStorage.getItem('clickCount'), 10) || 0;
     clickCountEl.textContent = clicks;
@@ -366,11 +346,9 @@
       const isDark = toggle.checked;
       applyTheme(isDark);
       localStorage.setItem('theme', isDark ? 'dark' : 'light');
-
       clicks += 1;
       clickCountEl.textContent = clicks;
       localStorage.setItem('clickCount', clicks);
-
       playClickSound(isDark);
     });
 
@@ -380,82 +358,34 @@
       localStorage.setItem('clickCount', clicks);
     });
 
-    // --- Общие размеры экранов ---
+    // Снег
+    const canvas = document.getElementById('snowCanvas');
+    const ctx = canvas.getContext('2d');
+    let snowEnabled = localStorage.getItem('snowEnabled') !== 'false';
     let width = window.innerWidth;
     let height = window.innerHeight;
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    // --- Мерцающие звёзды для тёмной темы ---
-    const starsCanvas = document.getElementById('starsCanvas');
-    const sCtx = starsCanvas.getContext('2d');
-    let stars = [];
-
-    function resizeStars() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      starsCanvas.width = Math.floor(width * dpr);
-      starsCanvas.height = Math.floor(height * dpr);
-      sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    function createStars() {
-      const count = Math.min(180, Math.max(60, Math.floor((width * height) / 9000)));
-      stars = Array.from({ length: count }, () => ({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        r: 0.6 + Math.random() * 1.8,
-        baseAlpha: 0.25 + Math.random() * 0.7,
-        twinkleSpeed: 0.008 + Math.random() * 0.025,
-        phase: Math.random() * Math.PI * 2
-      }));
-    }
-
-    function drawStars() {
-      sCtx.clearRect(0, 0, width, height);
-      if (document.body.classList.contains('dark')) {
-        for (const star of stars) {
-          if (!prefersReducedMotion) {
-            star.phase += star.twinkleSpeed;
-          }
-          const alpha = star.baseAlpha * (0.55 + 0.45 * Math.sin(star.phase));
-          sCtx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
-          sCtx.beginPath();
-          sCtx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
-          sCtx.fill();
-        }
-      }
-      requestAnimationFrame(drawStars);
-    }
-
-    // --- Снежинки на canvas ---
-    const snowCanvas = document.getElementById('snowCanvas');
-    const ctx = snowCanvas.getContext('2d');
-    let snowEnabled = localStorage.getItem('snowEnabled') !== 'false' && !prefersReducedMotion;
     let flakes = [];
 
     function resizeSnow() {
+      width = window.innerWidth;
+      height = window.innerHeight;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      snowCanvas.width = Math.floor(width * dpr);
-      snowCanvas.height = Math.floor(height * dpr);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    function createFlakes() {
-      const count = Math.min(120, Math.max(35, Math.floor((width * height) / 14000)));
-      flakes = Array.from({ length: count }, () => ({
+      flakes = Array.from({ length: 80 }, () => ({
         x: Math.random() * width,
         y: Math.random() * height,
-        r: 1.5 + Math.random() * 3.2,
-        speedY: 0.6 + Math.random() * 1.4,
-        swayAmp: 0.4 + Math.random() * 1.1,
-        swaySpeed: 0.008 + Math.random() * 0.015,
+        r: 1.5 + Math.random() * 3,
+        speedY: 0.6 + Math.random() * 1.2,
         phase: Math.random() * Math.PI * 2,
-        alpha: 0.35 + Math.random() * 0.6
+        alpha: 0.4 + Math.random() * 0.55
       }));
     }
 
     function updateSnowButton() {
       snowToggleBtn.textContent = snowEnabled ? 'Снег: вкл' : 'Снег: выкл';
-      snowCanvas.classList.toggle('hidden', !snowEnabled);
+      canvas.classList.toggle('hidden', !snowEnabled);
     }
 
     snowToggleBtn.addEventListener('click', () => {
@@ -466,51 +396,32 @@
 
     function drawSnow() {
       ctx.clearRect(0, 0, width, height);
-
       if (snowEnabled) {
-        const baseColor = getComputedStyle(document.body).getPropertyValue('--snow-color').trim();
-
-        for (const flake of flakes) {
-          flake.y += flake.speedY;
-          flake.phase += flake.swaySpeed;
-          flake.x += Math.sin(flake.phase) * flake.swayAmp;
-
-          if (flake.y - flake.r > height) {
-            flake.y = -flake.r;
-            flake.x = Math.random() * width;
+        const color = getComputedStyle(document.body).getPropertyValue('--snow-color').trim();
+        for (const f of flakes) {
+          f.y += f.speedY;
+          f.phase += 0.012;
+          f.x += Math.sin(f.phase) * 0.6;
+          if (f.y > height + 5) {
+            f.y = -5;
+            f.x = Math.random() * width;
           }
-          if (flake.x > width + flake.r) flake.x = -flake.r;
-          if (flake.x < -flake.r) flake.x = width + flake.r;
-
           ctx.save();
-          ctx.globalAlpha = flake.alpha;
-          ctx.fillStyle = baseColor;
+          ctx.globalAlpha = f.alpha;
+          ctx.fillStyle = color;
           ctx.beginPath();
-          ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
       }
-
       requestAnimationFrame(drawSnow);
     }
 
-    function handleResize() {
-      width = window.innerWidth;
-      height = window.innerHeight;
-      resizeStars();
-      createStars();
-      resizeSnow();
-      createFlakes();
-    }
-
-    handleResize();
+    resizeSnow();
     updateSnowButton();
-    requestAnimationFrame(drawStars);
     requestAnimationFrame(drawSnow);
-
-    window.addEventListener('resize', handleResize);
+    window.addEventListener('resize', resizeSnow);
   </script>
-
 </body>
 </html>
