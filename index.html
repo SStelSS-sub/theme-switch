@@ -13,6 +13,7 @@
       --switch-knob: #ffffff;
       --glow: rgba(255, 204, 0, 0.25);
       --border-color: rgba(0, 0, 0, 0.12);
+      --snow-color: rgba(100, 149, 237, 0.55);
     }
 
     body.dark {
@@ -23,6 +24,7 @@
       --switch-knob: #121216;
       --glow: rgba(59, 130, 246, 0.35);
       --border-color: rgba(255, 255, 255, 0.16);
+      --snow-color: rgba(255, 255, 255, 0.78);
     }
 
     * {
@@ -41,9 +43,26 @@
       color: var(--text-color);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       transition: background-color 0.4s ease, color 0.4s ease;
+      overflow: hidden;
+    }
+
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    #snowCanvas.hidden {
+      opacity: 0;
     }
 
     .container {
+      position: relative;
+      z-index: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -124,7 +143,7 @@
       transform: translateX(56px);
     }
 
-    /* Счётчик и кнопка сброса */
+    /* Счётчик и кнопки */
     .stats {
       display: flex;
       flex-direction: column;
@@ -144,7 +163,14 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .reset-btn {
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn {
       background: transparent;
       color: var(--muted-color);
       border: 1px solid var(--border-color);
@@ -155,17 +181,19 @@
       transition: color 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
     }
 
-    .reset-btn:hover {
+    .btn:hover {
       color: var(--text-color);
       border-color: var(--muted-color);
     }
 
-    .reset-btn:active {
+    .btn:active {
       transform: scale(0.96);
     }
   </style>
 </head>
 <body>
+
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
 
   <div class="container">
     <div class="clock-box">
@@ -182,7 +210,10 @@
 
     <div class="stats">
       <div class="counter">Нажатий: <strong id="clickCount">0</strong></div>
-      <button class="reset-btn" id="resetBtn" type="button">Сбросить счётчик</button>
+      <div class="actions">
+        <button class="btn" id="resetBtn" type="button">Сбросить счётчик</button>
+        <button class="btn" id="snowToggleBtn" type="button">Снег: вкл</button>
+      </div>
     </div>
   </div>
 
@@ -191,6 +222,7 @@
     const statusText = document.getElementById('statusText');
     const clickCountEl = document.getElementById('clickCount');
     const resetBtn = document.getElementById('resetBtn');
+    const snowToggleBtn = document.getElementById('snowToggleBtn');
     const clockEl = document.getElementById('clock');
     const dateZoneEl = document.getElementById('dateZone');
 
@@ -264,7 +296,6 @@
     let clicks = parseInt(localStorage.getItem('clickCount'), 10) || 0;
     clickCountEl.textContent = clicks;
 
-    // --- Обработка переключения ---
     toggle.addEventListener('change', () => {
       const isDark = toggle.checked;
       applyTheme(isDark);
@@ -277,11 +308,95 @@
       playClickSound(isDark);
     });
 
-    // --- Сброс счётчика ---
     resetBtn.addEventListener('click', () => {
       clicks = 0;
       clickCountEl.textContent = clicks;
       localStorage.setItem('clickCount', clicks);
+    });
+
+    // --- Снежинки на canvas ---
+    const canvas = document.getElementById('snowCanvas');
+    const ctx = canvas.getContext('2d');
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let snowEnabled = localStorage.getItem('snowEnabled') !== 'false' && !prefersReducedMotion;
+    let width = 0;
+    let height = 0;
+    let flakes = [];
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function createFlakes() {
+      const count = Math.min(120, Math.max(35, Math.floor((width * height) / 14000)));
+      flakes = Array.from({ length: count }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: 1.5 + Math.random() * 3.2,
+        speedY: 0.6 + Math.random() * 1.4,
+        swayAmp: 0.4 + Math.random() * 1.1,
+        swaySpeed: 0.008 + Math.random() * 0.015,
+        phase: Math.random() * Math.PI * 2,
+        alpha: 0.35 + Math.random() * 0.6
+      }));
+    }
+
+    function updateSnowButton() {
+      snowToggleBtn.textContent = snowEnabled ? 'Снег: вкл' : 'Снег: выкл';
+      canvas.classList.toggle('hidden', !snowEnabled);
+    }
+
+    snowToggleBtn.addEventListener('click', () => {
+      snowEnabled = !snowEnabled;
+      localStorage.setItem('snowEnabled', String(snowEnabled));
+      updateSnowButton();
+    });
+
+    function drawSnow() {
+      ctx.clearRect(0, 0, width, height);
+
+      if (snowEnabled) {
+        const baseColor = getComputedStyle(document.body).getPropertyValue('--snow-color').trim();
+
+        for (const flake of flakes) {
+          flake.y += flake.speedY;
+          flake.phase += flake.swaySpeed;
+          flake.x += Math.sin(flake.phase) * flake.swayAmp;
+
+          if (flake.y - flake.r > height) {
+            flake.y = -flake.r;
+            flake.x = Math.random() * width;
+          }
+          if (flake.x > width + flake.r) flake.x = -flake.r;
+          if (flake.x < -flake.r) flake.x = width + flake.r;
+
+          ctx.save();
+          ctx.globalAlpha = flake.alpha;
+          ctx.fillStyle = baseColor;
+          ctx.beginPath();
+          ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      requestAnimationFrame(drawSnow);
+    }
+
+    resizeCanvas();
+    createFlakes();
+    updateSnowButton();
+    requestAnimationFrame(drawSnow);
+
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      createFlakes();
     });
   </script>
 
