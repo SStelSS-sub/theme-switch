@@ -32,7 +32,7 @@
     }
 
     body {
-      height: 100vh;
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -47,11 +47,33 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 24px;
+      gap: 22px;
+      padding: 24px;
+    }
+
+    .clock-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      user-select: none;
+    }
+
+    .clock {
+      font-size: clamp(2.2rem, 7vw, 3.6rem);
+      font-weight: 700;
+      letter-spacing: 1px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .date-zone {
+      font-size: 0.9rem;
+      color: var(--muted-color);
+      text-align: center;
     }
 
     .status {
-      font-size: 1.5rem;
+      font-size: 1.4rem;
       font-weight: 600;
       letter-spacing: 0.5px;
       user-select: none;
@@ -108,7 +130,7 @@
       flex-direction: column;
       align-items: center;
       gap: 10px;
-      margin-top: 8px;
+      margin-top: 6px;
       user-select: none;
     }
 
@@ -146,6 +168,11 @@
 <body>
 
   <div class="container">
+    <div class="clock-box">
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="date-zone" id="dateZone">Загрузка времени...</div>
+    </div>
+
     <div class="status" id="statusText">Светлая тема</div>
 
     <label class="switch" aria-label="Переключить тему">
@@ -164,6 +191,35 @@
     const statusText = document.getElementById('statusText');
     const clickCountEl = document.getElementById('clickCount');
     const resetBtn = document.getElementById('resetBtn');
+    const clockEl = document.getElementById('clock');
+    const dateZoneEl = document.getElementById('dateZone');
+
+    // --- Адаптивное время под страну/локаль и часовой пояс посетителя ---
+    const userLocale = navigator.language || 'ru-RU';
+    const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+
+    const timeFormatter = new Intl.DateTimeFormat(userLocale, {
+      timeZone: userTimeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    });
+
+    const dateFormatter = new Intl.DateTimeFormat(userLocale, {
+      timeZone: userTimeZone,
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long'
+    });
+
+    function updateClock() {
+      const now = new Date();
+      clockEl.textContent = timeFormatter.format(now);
+      dateZoneEl.textContent = `${dateFormatter.format(now)} · ${userTimeZone}`;
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
 
     // --- Звук щелчка через Web Audio API (без внешних файлов) ---
     let audioCtx = null;
@@ -180,7 +236,6 @@
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
 
-      // Короткий механический щелчок (вниз при выключении, чуть выше при включении)
       osc.type = 'triangle';
       const startFreq = isDark ? 360 : 520;
       osc.frequency.setValueAtTime(startFreq, now);
