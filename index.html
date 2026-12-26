@@ -8,17 +8,21 @@
     :root {
       --bg-color: #f4f4f9;
       --text-color: #1e1e24;
+      --muted-color: #6b7280;
       --switch-bg: #d1d5db;
       --switch-knob: #ffffff;
       --glow: rgba(255, 204, 0, 0.25);
+      --border-color: rgba(0, 0, 0, 0.12);
     }
 
     body.dark {
       --bg-color: #121216;
       --text-color: #f4f4f9;
+      --muted-color: #9ca3af;
       --switch-bg: #3b82f6;
       --switch-knob: #121216;
       --glow: rgba(59, 130, 246, 0.35);
+      --border-color: rgba(255, 255, 255, 0.16);
     }
 
     * {
@@ -97,26 +101,132 @@
       content: "🌙";
       transform: translateX(56px);
     }
+
+    /* Счётчик и кнопка сброса */
+    .stats {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      user-select: none;
+    }
+
+    .counter {
+      font-size: 1rem;
+      color: var(--muted-color);
+    }
+
+    .counter strong {
+      color: var(--text-color);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .reset-btn {
+      background: transparent;
+      color: var(--muted-color);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: color 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+    }
+
+    .reset-btn:hover {
+      color: var(--text-color);
+      border-color: var(--muted-color);
+    }
+
+    .reset-btn:active {
+      transform: scale(0.96);
+    }
   </style>
 </head>
 <body>
 
   <div class="container">
     <div class="status" id="statusText">Светлая тема</div>
-    
+
     <label class="switch" aria-label="Переключить тему">
       <input type="checkbox" id="themeToggle">
       <span class="slider"></span>
     </label>
+
+    <div class="stats">
+      <div class="counter">Нажатий: <strong id="clickCount">0</strong></div>
+      <button class="reset-btn" id="resetBtn" type="button">Сбросить счётчик</button>
+    </div>
   </div>
 
   <script>
     const toggle = document.getElementById('themeToggle');
     const statusText = document.getElementById('statusText');
+    const clickCountEl = document.getElementById('clickCount');
+    const resetBtn = document.getElementById('resetBtn');
 
+    // --- Звук щелчка через Web Audio API (без внешних файлов) ---
+    let audioCtx = null;
+
+    function playClickSound(isDark) {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      // Короткий механический щелчок (вниз при выключении, чуть выше при включении)
+      osc.type = 'triangle';
+      const startFreq = isDark ? 360 : 520;
+      osc.frequency.setValueAtTime(startFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(90, now + 0.045);
+
+      gain.gain.setValueAtTime(0.28, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.06);
+    }
+
+    // --- Загрузка сохранённой темы и счётчика ---
+    function applyTheme(isDark) {
+      document.body.classList.toggle('dark', isDark);
+      toggle.checked = isDark;
+      statusText.textContent = isDark ? 'Тёмная тема' : 'Светлая тема';
+    }
+
+    const savedTheme = localStorage.getItem('theme');
+    applyTheme(savedTheme === 'dark');
+
+    let clicks = parseInt(localStorage.getItem('clickCount'), 10) || 0;
+    clickCountEl.textContent = clicks;
+
+    // --- Обработка переключения ---
     toggle.addEventListener('change', () => {
-      document.body.classList.toggle('dark');
-      statusText.textContent = toggle.checked ? 'Тёмная тема' : 'Светлая тема';
+      const isDark = toggle.checked;
+      applyTheme(isDark);
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+
+      clicks += 1;
+      clickCountEl.textContent = clicks;
+      localStorage.setItem('clickCount', clicks);
+
+      playClickSound(isDark);
+    });
+
+    // --- Сброс счётчика ---
+    resetBtn.addEventListener('click', () => {
+      clicks = 0;
+      clickCountEl.textContent = clicks;
+      localStorage.setItem('clickCount', clicks);
     });
   </script>
 
